@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup A: Order rail</title>
+<meta name="claude:search" content="An animated explainer of CPU scheduling drawn as a kitchen order rail: process tickets hang on a rail as the ready queue, move onto a CPU chip when they run, and drop onto a done spike. Add, remove and edit processes (arrival time and run time), set the round robin quantum, then play or step the clock. Receipt-tape Gantt charts for first-come first-served, shortest job next and round robin print side by side with waiting and response times. Steel and thermal-paper look.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a friendly line cook explaining the pass to a new hire; plain, concrete, a little noisy.
+   IDEA: the kitchen order rail. Tickets = processes, rail = ready queue, chip = CPU, spike = finished.
+   PICTURE: a steel pass with paper tickets that physically slide between zones as the clock runs.
+   COLOUR and TYPE: brushed steel field, thermal paper tickets, the printer's red as the one accent. Archivo condensed + Courier Prime.
+   LAYOUT: modest title, the pass as the picture, controls and order book under it, three receipt-tape Gantt charts, then the numbers. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#cfd5da,#1a1d20);--panel:light-dark(#bcc4cb,#25292d);--edge:light-dark(#e6eaed,#33383d);
+  --rail:light-dark(#7f8a93,#59626a);--paper:#fbfbf6;--ink:light-dark(#17191b,#eceeef);
+  --muted:light-dark(#465058,#9da6ad);--red:light-dark(#cf2129,#ff5a52)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-stretch:72%;font-weight:850;font-size:clamp(34px,5vw,52px);line-height:1.05;margin:0 0 10px;text-wrap:balance}
+h3{margin:0 0 10px;font-size:22px;font-stretch:80%;font-weight:800}
+.lede{max-width:62ch;margin:0;color:var(--muted)}
+.note{font-size:14px;color:var(--muted);margin:0}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.tab{font:inherit;font-stretch:85%;font-weight:700;min-height:44px;padding:0 18px;border:2px solid var(--ink);background:transparent;color:var(--ink);border-radius:999px;cursor:pointer}
+.tab[aria-selected=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+
+/* the pass */
+.pass{background:var(--panel);border-top:1px solid var(--edge);border-bottom:1px solid var(--edge);
+  background-image:repeating-linear-gradient(90deg,transparent 0 3px,rgba(255,255,255,.05) 3px 4px)}
+.head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 20px;margin-bottom:18px}
+.clock{font-stretch:62%;font-weight:900;font-size:clamp(44px,7vw,72px);line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.clock small{font-size:.32em;font-weight:600;color:var(--muted);font-stretch:85%}
+.say{flex:1 1 320px;font-family:"Courier Prime",monospace;font-size:16px;min-height:3.2em;margin:0}
+.zones{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.6fr) minmax(0,1.3fr) minmax(0,1fr);gap:14px;align-items:stretch}
+.zone{position:relative;border-radius:10px;padding:34px 10px 14px;min-height:210px}
+.zone>h2{position:absolute;top:8px;left:12px;margin:0;font-size:14px;font-weight:700;font-stretch:85%;color:var(--muted)}
+.later,.done{background:rgba(0,0,0,.06)}
+.rail::before{content:"";position:absolute;left:0;right:0;top:40px;height:10px;border-radius:5px;
+  background:linear-gradient(var(--edge),var(--rail) 60%,rgba(0,0,0,.35));box-shadow:0 3px 4px rgba(0,0,0,.2)}
+.slot{display:flex;gap:10px;justify-content:center;align-items:flex-start;min-height:150px;position:relative}
+.rail .slot{justify-content:flex-start;flex-wrap:wrap;padding:16px 4px 0}
+.later .slot,.done .slot{flex-direction:column;align-items:center;gap:0}
+.later .tk,.done .tk{box-shadow:0 -1px 0 rgba(0,0,0,.15),0 6px 10px rgba(0,0,0,.18)}
+.tk{min-height:var(--h,0px)}
+.later .tk+.tk,.done .tk+.tk{margin-top:calc(-1 * var(--h,150px) + 47px)}
+.slot:empty::after{content:attr(data-empty);align-self:center;margin:auto;font-family:"Courier Prime",monospace;font-size:14px;color:var(--muted)}
+.cpu{display:grid;place-items:center}
+.chip{position:absolute;inset:38px 18px 14px;border-radius:8px;background:light-dark(#2b3036,#0f1113);
+  box-shadow:inset 0 0 0 6px light-dark(#3a4148,#1d2125),0 6px 0 rgba(0,0,0,.25)}
+.chip::before,.chip::after{content:"";position:absolute;left:12px;right:12px;height:8px;background:repeating-linear-gradient(90deg,#b9a46a 0 6px,transparent 6px 14px)}
+.chip::before{top:-8px}.chip::after{bottom:-8px}
+.cpu .slot{z-index:1;padding-top:14px}
+.cpu .slot:empty::after{color:#8d969d}
+.chiplabel{position:absolute;bottom:22px;right:28px;z-index:1;font:700 13px "Courier Prime",monospace;color:#8d969d}
+
+/* tickets */
+.tk{width:96px;flex:none;background:var(--paper);color:#17191b;border-radius:2px 2px 0 0;padding:9px 8px 12px;
+  font:13px/1.35 "Courier Prime",monospace;box-shadow:0 2px 0 rgba(0,0,0,.12),0 8px 14px rgba(0,0,0,.18);position:relative;
+  transition:transform .55s cubic-bezier(.3,.9,.3,1.1);border-bottom:2px dashed #c9c9c1}
+.tk b.id{display:block;font:900 30px/1 Archivo,sans-serif;font-stretch:62%;letter-spacing:.5px;padding-bottom:5px;margin-bottom:5px;border-bottom:1px dashed #b9b9b0}
+.tk .cells{display:flex;flex-wrap:wrap;gap:2px;margin:6px 0 4px}
+.tk .cells i{width:8px;height:8px;border:1.5px solid #17191b}
+.tk .cells i.u{background:#17191b}.tk .cells i.n{background:#cf2129;border-color:#cf2129}
+.tk .w{color:#cf2129;font-weight:700}
+.tk.run{outline:2px solid #cf2129}
+.done .tk{background:#e4e4de;color:#4d5154}.done .tk .w{color:#4d5154}.done .tk .cells i{border-color:#4d5154}.done .tk .cells i.u{background:#4d5154}
+
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:20px}
+.btn{font:inherit;font-weight:700;font-stretch:85%;min-height:44px;min-width:44px;padding:0 16px;border-radius:8px;border:0;cursor:pointer;background:var(--ink);color:var(--bg)}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.ctrl input{flex:1 1 200px;accent-color:var(--red);height:44px}
+
+/* order book */
+.book{margin-top:22px;border-top:1px solid var(--edge);padding-top:6px}
+.book summary{display:inline-flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;font-weight:800;font-stretch:80%;font-size:20px;list-style:none}
+.book summary::-webkit-details-marker{display:none}
+.book summary::before{content:"";width:0;height:0;border:6px solid transparent;border-left:9px solid currentColor;transition:transform .2s;margin-right:-2px}
+.book[open] summary::before{transform:rotate(90deg) translateX(3px)}
+.book-in{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(18px,3vw,40px);margin-top:10px;align-items:start}
+.etab{border-collapse:collapse}
+.etab th{font-size:13px;font-weight:600;color:var(--muted);text-align:left;padding:4px 8px 6px 0}
+.etab td{padding:4px 8px 4px 0;vertical-align:middle}
+.etab td:first-child{font:900 24px Archivo,sans-serif;font-stretch:62%;width:3em}
+.etab input{width:5.2em;min-height:44px;font:700 16px "Courier Prime",monospace;background:var(--paper);color:#17191b;border:2px solid transparent;border-radius:4px;padding:0 8px}
+.etab input.bad{border-color:var(--red)}
+.x{font:inherit;font-size:14px;font-weight:700;min-height:44px;min-width:44px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--ink);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.x:disabled{opacity:.35;cursor:not-allowed;text-decoration:none}
+.side{display:grid;gap:14px}
+.side .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.q{display:flex;align-items:center;gap:8px;font-weight:700}
+.q output{font:900 28px Archivo,sans-serif;font-stretch:62%;min-width:1.6em;text-align:center}
+.undo{font-family:"Courier Prime",monospace;font-size:15px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-height:44px}
+.undo:empty{display:none}
+
+/* receipt tapes */
+.tape-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.tapes{display:grid;gap:18px}
+.tape{position:relative;background:var(--paper);color:#17191b;padding:10px 14px 30px;border-radius:2px;box-shadow:0 6px 14px rgba(0,0,0,.14);border-left:6px solid transparent;transition:border-color .2s}
+.tape.on{border-left-color:#cf2129;box-shadow:0 10px 22px rgba(0,0,0,.22)}
+.ttop{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:2px 16px;margin-bottom:8px}
+.tname{font:800 19px Archivo,sans-serif;font-stretch:80%;color:#17191b;background:none;border:0;padding:0;min-height:44px;cursor:pointer;text-align:left}
+.tape:not(.on) .tname{text-decoration:underline;text-decoration-color:#b9b9b0;text-underline-offset:4px}
+.tstat{font:14px "Courier Prime",monospace;white-space:nowrap}
+.tstat b{color:#cf2129}
+.bar{position:relative;height:40px}
+.seg{position:absolute;top:0;bottom:0;background:#17191b;color:#fbfbf6;display:flex;align-items:center;padding-left:6px;font:700 13px "Courier Prime",monospace;border-right:2px solid var(--paper);overflow:hidden;white-space:nowrap}
+.seg.idle{background:repeating-linear-gradient(135deg,#d9d9d2 0 3px,transparent 3px 7px);color:#5b5f62;font-weight:400}
+.seg.now{background:#cf2129}
+.unprinted{position:absolute;top:-4px;bottom:-4px;right:0;background:var(--paper) repeating-linear-gradient(90deg,#c8c8c0 0 2px,transparent 2px 8px) center/100% 2px no-repeat;transition:width .3s}
+.ticks{position:absolute;left:20px;right:14px;bottom:8px;height:16px;font:12px "Courier Prime",monospace;color:#5b5f62}
+.ticks span{position:absolute;transform:translateX(-50%)}
+
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:clamp(20px,4vw,56px);align-items:start}
+.rule{font-size:17px;max-width:62ch;margin:0 0 12px}
+table.res{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.res th,.res td{padding:8px 6px;text-align:right;border-bottom:1px solid var(--rail)}
+.res th:first-child,.res td:first-child{text-align:left}
+.res th{font-size:13px;font-weight:600;color:var(--muted)}
+.res tr:last-child td{font-weight:800;border-bottom:0}
+@media(max-width:820px){.zones{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.rail{grid-column:1/-1;order:-1}.grid2,.book-in{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.tk{width:78px;font-size:12px}.tk b.id{font-size:24px}.res{font-size:14px}.etab input{width:4.4em}}
+@media(prefers-reduced-motion:reduce){.tk,.unprinted,.tape,.book summary::before{transition:none}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>Who gets the CPU next?</h1>
+  <p class="lede">Processes show up at a CPU that can only run one at a time. The scheduler is the cook deciding which order ticket to work on. Pick a rule and watch the tickets move, or change the orders below.</p>
+  <div class="tabs" role="tablist" aria-label="Scheduling rule">
+    <button class="tab" role="tab" data-alg="fcfs">First-come, first-served</button>
+    <button class="tab" role="tab" data-alg="sjn">Shortest job next</button>
+    <button class="tab" role="tab" data-alg="rr" id="rrTab">Round robin</button>
+  </div>
+</div></header>
+
+<section class="band pass" aria-label="Simulation"><div class="wrap">
+  <div class="head"><div class="clock">t = <span id="t">0</span> <small>of <span id="end">18</span></small></div><p class="say" id="say" aria-live="polite"></p></div>
+  <div class="zones">
+    <div class="zone later"><h2>Not here yet</h2><div class="slot" id="zLater" data-empty="Everyone's here"></div></div>
+    <div class="zone rail"><h2>Ready queue (front is on the left)</h2><div class="slot" id="zRail" data-empty="Nobody waiting"></div></div>
+    <div class="zone cpu"><div class="chip"></div><span class="chiplabel">CPU</span><div class="slot" id="zCpu" data-empty="Idle"></div></div>
+    <div class="zone done"><h2>Finished</h2><div class="slot" id="zDone" data-empty="Nothing yet"></div></div>
+  </div>
+  <div class="ctrl">
+    <button class="btn" id="play">Play</button>
+    <button class="btn ghost" id="back" aria-label="Step back">◀</button>
+    <button class="btn ghost" id="fwd" aria-label="Step forward">▶</button>
+    <button class="btn ghost" id="reset">Reset</button>
+    <input type="range" id="scrub" min="0" max="18" value="0" aria-label="Time">
+  </div>
+
+  <details class="book" id="book" open>
+    <summary>Orders: <span id="count">4 processes</span></summary>
+    <div class="book-in">
+      <table class="etab"><thead><tr><th>Process</th><th>Arrives at</th><th>Needs (units)</th><th></th></tr></thead><tbody id="eb"></tbody></table>
+      <div class="side">
+        <div class="row">
+          <button class="btn" id="add">Add process</button>
+          <button class="btn ghost" id="rand">Random orders</button>
+          <button class="btn ghost" id="restore">Restore example</button>
+        </div>
+        <div class="undo" id="undo" aria-live="polite"></div>
+        <div class="q"><span id="qlbl">Round robin quantum</span>
+          <button class="btn ghost" id="qm" aria-label="Smaller quantum">−</button><output id="qv" aria-labelledby="qlbl">2</output><button class="btn ghost" id="qp" aria-label="Larger quantum">+</button></div>
+        <p class="note">Arrival 0 to 50, run time 1 to 20, up to 8 processes. Changes apply right away and are kept in this browser.</p>
+      </div>
+    </div>
+  </details>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <div class="tape-h"><h3>The receipts: one Gantt chart per rule</h3><p class="note">All three print on the same clock. Red is running now. Pick a rule's name to show it on the pass.</p></div>
+  <div class="tapes" id="tapes"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap grid2">
+  <div>
+    <h3 id="ruleName"></h3>
+    <p class="rule" id="rule"></p>
+    <p class="note">Waiting time is time spent in the ready queue: finish − arrival − run time. Response time is how long until a process first gets the CPU. Shortest job next here runs each job to the end once it starts (non-preemptive). In round robin, a process arriving just as a turn ends joins the queue ahead of the one that just ran.</p>
+  </div>
+  <div>
+    <table class="res"><thead><tr><th>Process</th><th>Arrives</th><th>Needs</th><th>First run</th><th>Finishes</th><th>Waited</th></tr></thead><tbody id="tb"></tbody></table>
+  </div>
+</div></section>
+
+<script>
+{
+const KEY='cpu-sched-order-rail';
+const EXAMPLE=[{a:0,b:5},{a:1,b:3},{a:2,b:8},{a:3,b:2}];
+const LIM={n:8,a:50,b:20,q:6};
+const KEYS=['fcfs','sjn','rr'];
+const INFO={
+  fcfs:['First-come, first-served','The CPU takes processes in the order they arrived and runs each one to the end. It is simple, but one long job at the front makes everyone behind it wait. This is called the convoy effect.'],
+  sjn:['Shortest job next','When the CPU is free, it picks the waiting process that needs the least time and runs it to the end. This gives the lowest average wait, but the scheduler has to know run times in advance, and a long job can keep getting skipped.'],
+  rr:['Round robin','Each process gets at most one quantum of time, then goes to the back of the queue. Nobody waits long for a first turn, but jobs take longer to finish because they keep taking turns.']};
+const $=id=>document.getElementById(id);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const okInt=(v,lo,hi)=>Number.isInteger(v)&&v>=lo&&v<=hi;
+
+let jobs=EXAMPLE.map(j=>({...j})),q=2;
+try{const s=JSON.parse(localStorage.getItem(KEY));
+  if(s&&Array.isArray(s.jobs)){const js=s.jobs.filter(j=>j&&okInt(j.a,0,LIM.a)&&okInt(j.b,1,LIM.b)).slice(0,LIM.n);if(js.length)jobs=js.map(j=>({a:j.a,b:j.b}))}
+  if(s&&okInt(s.q,1,LIM.q))q=s.q}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({jobs,q}))}catch(e){}};
+
+let J,ALL,R,alg='fcfs',t=0,timer=null,lastRemoved=null;
+const END=()=>R.segs.at(-1).e;
+const job=id=>J.find(j=>j.id===id);
+const stat=(r,id)=>r.stats.find(s=>s.id===id);
+const avg=(r,k)=>r.stats.reduce((n,s)=>n+s[k],0)/r.stats.length;
+const fmt=n=>Number.isInteger(n)?String(n):n.toFixed(2);
+
+function sim(alg,q){
+  const js=[...J].sort((x,y)=>x.a-y.a||x.n-y.n),rem={},done={},first={},segs=[];
+  js.forEach(j=>rem[j.id]=j.b);
+  let t=0,i=0,queue=[];
+  const admit=()=>{while(i<js.length&&js[i].a<=t)queue.push(js[i++])};
+  admit();
+  while(Object.keys(done).length<js.length){
+    if(!queue.length){t=js[i].a;admit();continue}
+    if(alg==='sjn')queue.sort((x,y)=>x.b-y.b||x.a-y.a||x.n-y.n);
+    const j=queue.shift(),run=alg==='rr'?Math.min(q,rem[j.id]):rem[j.id];
+    if(!(j.id in first))first[j.id]=t;
+    segs.push({id:j.id,s:t,e:t+run,queue:queue.map(x=>x.id)});
+    t+=run;rem[j.id]-=run;admit();
+    if(rem[j.id]>0)queue.push(j);else done[j.id]=t;
+  }
+  return{segs,stats:J.map(j=>({id:j.id,a:j.a,b:j.b,c:done[j.id],f:first[j.id],wait:done[j.id]-j.a-j.b,resp:first[j.id]-j.a}))};
+}
+
+function stateAt(t){
+  const used={},waited={};
+  R.stats.forEach(s=>used[s.id]=0);
+  R.segs.forEach(s=>used[s.id]+=Math.max(0,Math.min(t,s.e)-s.s));
+  const seg=R.segs.find(s=>s.s<=t&&t<s.e);
+  J.forEach(j=>waited[j.id]=t<j.a?0:Math.min(t,stat(R,j.id).c)-j.a-used[j.id]);
+  let ready=seg?[...seg.queue,...J.filter(j=>j.a>seg.s&&j.a<=t).sort((x,y)=>x.a-y.a||x.n-y.n).map(j=>j.id)]:[];
+  if(alg==='sjn')ready.sort((x,y)=>job(x).b-job(y).b||job(x).a-job(y).a);
+  return{seg,cpu:seg?seg.id:null,ready,used,waited,
+    later:J.filter(j=>j.a>t).sort((x,y)=>x.a-y.a).map(j=>j.id),
+    done:J.filter(j=>stat(R,j.id).c<=t).sort((x,y)=>stat(R,x.id).c-stat(R,y.id).c).map(j=>j.id)};
+}
+function narrate(t,st){
+  const out=[];
+  J.filter(j=>j.a===t).forEach(j=>out.push(`${j.id} arrives, needing ${j.b} unit${j.b>1?'s':''}.`));
+  R.stats.filter(s=>s.c===t).forEach(s=>out.push(`${s.id} is finished.`));
+  const prev=R.segs.find(s=>s.e===t),next=R.segs.find(s=>s.s===t);
+  if(next&&prev&&prev.id===next.id)out.push(`${next.id} used its quantum, but nobody else is waiting, so it keeps going.`);
+  else{
+    if(prev&&stat(R,prev.id).c!==t)out.push(`${prev.id} used up its ${q} unit${q>1?'s':''} and goes to the back of the queue.`);
+    if(next){
+      if(!next.queue.length)out.push(`${next.id} is the only one waiting, so it gets the CPU.`);
+      else if(alg==='fcfs')out.push(`${next.id} arrived before the others waiting, so it runs to the end.`);
+      else if(alg==='sjn')out.push(`${next.id} needs the least time (${job(next.id).b}) of those waiting, so it runs to the end.`);
+      else out.push(`${next.id} is at the front of the queue, so it gets up to ${q} unit${q>1?'s':''}.`);
+    }else if(st.cpu)out.push(`${st.cpu} keeps running: ${job(st.cpu).b-st.used[st.cpu]} left.`);
+    else if(t>=END())out.push(`All ${J.length} processes are done.`);
+    else{const nx=J.filter(j=>j.a>t).sort((x,y)=>x.a-y.a)[0];out.push(`The CPU is idle because nobody is ready. ${nx.id} arrives at t=${nx.a}.`)}
+  }
+  return out.join(' ');
+}
+
+function syncTickets(){
+  const have=[...document.querySelectorAll('.tk')];
+  have.slice(J.length).forEach(el=>el.remove());
+  for(let i=have.length;i<J.length;i++){const d=document.createElement('div');d.className='tk';$('zLater').appendChild(d)}
+  [...document.querySelectorAll('.tk')].forEach((el,i)=>el.id='tk-'+J[i].id);
+}
+function render(animate=true){
+  const st=stateAt(t),end=END();
+  $('t').textContent=t;$('end').textContent=end;$('scrub').max=end;$('scrub').value=t;
+  $('say').textContent=narrate(t,st);
+  let maxH=0;
+  J.forEach(j=>{
+    const el=$('tk-'+j.id),u=st.used[j.id],running=st.cpu===j.id;
+    let cells='';for(let k=0;k<j.b;k++)cells+=`<i class="${k<u?'u':(running&&k===u?'n':'')}"></i>`;
+    el.className='tk'+(running?' run':'');
+    el.innerHTML=`<b class="id">${j.id}</b>arrives t=${j.a}<br>needs ${j.b}<div class="cells" aria-label="${u} of ${j.b} done">${cells}</div><span class="w">waited ${st.waited[j.id]}</span>`;
+  });
+  const tks=J.map(j=>$('tk-'+j.id)),first=new Map(tks.map(el=>[el,el.getBoundingClientRect()]));
+  const put=(z,ids)=>ids.forEach(id=>$(z).appendChild($('tk-'+id)));
+  put('zLater',st.later);put('zRail',st.ready);put('zCpu',st.cpu?[st.cpu]:[]);put('zDone',st.done);
+  const zs=document.querySelector('.zones');zs.style.setProperty('--h','0px');
+  tks.forEach(el=>maxH=Math.max(maxH,el.offsetHeight));
+  zs.style.setProperty('--h',maxH+'px');
+  if(animate&&!reduce)tks.forEach(el=>{const a=first.get(el),b=el.getBoundingClientRect(),dx=a.left-b.left,dy=a.top-b.top;
+    if(dx||dy){el.style.transition='none';el.style.transform=`translate(${dx}px,${dy}px)`;
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{el.style.transition='';el.style.transform=''}))}});
+  KEYS.forEach(k=>{const tp=document.querySelector(`.tape[data-k="${k}"]`),seg=ALL[k].segs.find(s=>s.s<=t&&t<s.e);
+    tp.querySelectorAll('.seg[data-s]').forEach(s=>s.classList.toggle('now',!!seg&&+s.dataset.s===seg.s));
+    tp.querySelector('.unprinted').style.width=(100-t/end*100)+'%'});
+  $('play').textContent=timer?'Pause':(t>=end?'Replay':'Play');
+}
+function buildTapes(){
+  const end=END(),narrow=innerWidth<600,step=[1,2,5,10,20].find(s=>end/s<=(narrow?9:18))||50,pc=v=>v/end*100;
+  let tk='';for(let k=0;k<=end;k+=step)tk+=`<span style="left:${pc(k)}%">${k}</span>`;
+  $('tapes').innerHTML=KEYS.map(k=>{const r=ALL[k];let idle='',p=0;
+    r.segs.forEach(s=>{if(s.s>p)idle+=`<div class="seg idle" style="left:${pc(p)}%;width:${pc(s.s-p)}%">idle</div>`;p=s.e});
+    return `<div class="tape${k===alg?' on':''}" data-k="${k}"><div class="ttop">
+      <button class="tname" data-alg="${k}" aria-pressed="${k===alg}">${INFO[k][0]}${k==='rr'?`, quantum ${q}`:''}</button>
+      <span class="tstat">avg wait <b>${avg(r,'wait').toFixed(2)}</b> · avg response <b>${avg(r,'resp').toFixed(2)}</b></span></div>
+      <div class="bar">${idle}${r.segs.map(s=>`<div class="seg" data-s="${s.s}" style="left:${pc(s.s)}%;width:${pc(s.e-s.s)}%">${s.id}</div>`).join('')}<div class="unprinted"></div></div>
+      <div class="ticks" aria-hidden="true">${tk}</div></div>`}).join('');
+}
+function buildResults(){
+  $('ruleName').textContent=INFO[alg][0]+(alg==='rr'?`, quantum ${q}`:'');$('rule').textContent=INFO[alg][1];
+  $('tb').innerHTML=R.stats.map(s=>`<tr><td>${s.id}</td><td>${s.a}</td><td>${s.b}</td><td>${s.f}</td><td>${s.c}</td><td>${s.wait}</td></tr>`).join('')+
+    `<tr><td>Average</td><td></td><td></td><td>${fmt(avg(R,'resp'))} later</td><td></td><td>${avg(R,'wait').toFixed(2)}</td></tr>`;
+  document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.alg===alg));
+  $('rrTab').textContent=`Round robin, quantum ${q}`;
+}
+function buildBook(){
+  $('eb').innerHTML=jobs.map((j,i)=>`<tr><td>P${i+1}</td>
+    <td><input type="number" inputmode="numeric" id="a-${i}" data-i="${i}" data-k="a" min="0" max="${LIM.a}" value="${j.a}" aria-label="P${i+1} arrives at"></td>
+    <td><input type="number" inputmode="numeric" id="b-${i}" data-i="${i}" data-k="b" min="1" max="${LIM.b}" value="${j.b}" aria-label="P${i+1} needs"></td>
+    <td><button class="x" data-rm="${i}" ${jobs.length<2?'disabled':''} aria-label="Remove P${i+1}">Remove</button></td></tr>`).join('');
+  $('count').textContent=`${jobs.length} process${jobs.length>1?'es':''}`;
+  $('add').disabled=jobs.length>=LIM.n;
+  $('qv').textContent=q;$('qm').disabled=q<=1;$('qp').disabled=q>=LIM.q;
+  $('undo').innerHTML=lastRemoved?`Removed P${lastRemoved.i+1} (arrives ${lastRemoved.j.a}, needs ${lastRemoved.j.b}). <button class="x" id="undoBtn">Undo</button>`:'';
+}
+function recompute(keepT=true){
+  stop();
+  J=jobs.map((j,i)=>({id:'P'+(i+1),n:i,a:j.a,b:j.b}));
+  ALL=Object.fromEntries(KEYS.map(k=>[k,sim(k,q)]));R=ALL[alg];
+  t=keepT?Math.min(t,END()):0;
+  save();syncTickets();buildTapes();buildResults();render(false);
+}
+function setAlg(k){alg=k;R=ALL[k];stop();t=0;buildTapes();buildResults();render()}
+function stop(){clearInterval(timer);timer=null}
+function go(dt){t=Math.max(0,Math.min(END(),t+dt));render()}
+
+$('play').onclick=()=>{if(timer){stop();render();return}if(t>=END())t=0;
+  timer=setInterval(()=>{if(t>=END()){stop();render();return}go(1)},reduce?1200:900);render()};
+$('fwd').onclick=()=>{stop();go(1)};$('back').onclick=()=>{stop();go(-1)};
+$('reset').onclick=()=>{stop();t=0;render()};
+$('scrub').oninput=e=>{stop();t=+e.target.value;render()};
+
+$('eb').addEventListener('input',e=>{const el=e.target;if(!el.dataset.k)return;
+  const v=Number(el.value),k=el.dataset.k,ok=k==='a'?okInt(v,0,LIM.a):okInt(v,1,LIM.b);
+  el.classList.toggle('bad',!ok);if(!ok)return;
+  jobs[+el.dataset.i][k]=v;lastRemoved=null;$('undo').innerHTML='';recompute()});
+$('eb').addEventListener('change',e=>{const el=e.target;if(!el.dataset.k)return;el.value=jobs[+el.dataset.i][el.dataset.k];el.classList.remove('bad')});
+$('eb').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b||jobs.length<2)return;const i=+b.dataset.rm;
+  lastRemoved={i,j:jobs[i]};jobs.splice(i,1);buildBook();recompute(false);$('undoBtn').focus()});
+$('undo').addEventListener('click',e=>{if(!e.target.closest('#undoBtn')||!lastRemoved)return;
+  jobs.splice(lastRemoved.i,0,lastRemoved.j);const i=lastRemoved.i;lastRemoved=null;buildBook();recompute(false);$('a-'+i).focus()});
+$('add').onclick=()=>{if(jobs.length>=LIM.n)return;lastRemoved=null;
+  jobs.push({a:Math.min(LIM.a,Math.max(...jobs.map(j=>j.a))+1),b:3});buildBook();recompute(false);$('a-'+(jobs.length-1)).focus()};
+$('rand').onclick=()=>{lastRemoved=null;const n=4+Math.floor(Math.random()*3);let a=0;
+  jobs=Array.from({length:n},(_,i)=>{if(i)a+=Math.floor(Math.random()*4);return{a,b:1+Math.floor(Math.random()*9)}});buildBook();recompute(false)};
+$('restore').onclick=()=>{lastRemoved=null;jobs=EXAMPLE.map(j=>({...j}));buildBook();recompute(false)};
+$('qm').onclick=()=>{if(q>1){q--;buildBook();recompute()}};
+$('qp').onclick=()=>{if(q<LIM.q){q++;buildBook();recompute()}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-alg]');if(b)setAlg(b.dataset.alg)});
+let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{buildTapes();render(false)},150)});
+
+buildBook();recompute(false);setAlg('fcfs');
+}
+</script>
+</body>
+</html>
